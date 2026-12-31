@@ -41,7 +41,7 @@ const DEFAULT_OLLAMA_MODEL = 'gemma3:4b';
 const DEFAULT_GROQ_URL = 'https://api.groq.com/openai/v1';
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b';
 const DEFAULT_OPENROUTER_URL = 'https://openrouter.ai/api/v1';
-const DEFAULT_OPENROUTER_MODEL = 'meta-llama/llama-3.3-70b-instruct:free';
+const DEFAULT_OPENROUTER_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 
 function isValidKey(val?: string): boolean {
   const trimmed = val?.trim();
@@ -352,7 +352,13 @@ async function callOpenAiCompatible(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const maxTokens =
-        params.thinkingLevel === 'high' ? 2200 : params.thinkingLevel === 'medium' ? 1500 : 900;
+        provider === 'openrouter'
+          ? 3000
+          : params.thinkingLevel === 'high'
+            ? 2400
+            : params.thinkingLevel === 'medium'
+              ? 1800
+              : 1400;
       const payload: Record<string, unknown> = {
         model: info.model,
         messages,
@@ -361,6 +367,9 @@ async function callOpenAiCompatible(
       };
       if (provider === 'groq' && /gpt-oss/i.test(info.model || '')) {
         payload.reasoning_effort = 'low';
+      }
+      if (provider === 'openrouter') {
+        payload.reasoning = { enabled: false };
       }
       if (includeJsonFormat) {
         payload.response_format = { type: 'json_object' };
@@ -470,7 +479,14 @@ export async function callStructuredAi(params: StructuredAiCallParams): Promise<
   }
 
   if (cacheKey && output) {
-    setCachedAi(cacheKey, output, info);
+    // Only cache syntactically valid JSON so truncated responses are never poisoned in cache
+    try {
+      const cleaned = output.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      JSON.parse(cleaned);
+      setCachedAi(cacheKey, output, info);
+    } catch {
+      // Do not cache malformed/truncated AI output
+    }
   }
   return output;
 }
