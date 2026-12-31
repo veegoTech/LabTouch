@@ -1,0 +1,6 @@
+{
+  "name": "LabTouch",
+  "description": "Universal AI-powered interactive learning platform supporting any subject in English and Tamil, with offline fallback simulators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

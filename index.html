@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabTouch — Interactive Learning Playground for Students</title>
+  <meta name="description"
+    content="Turn any school topic, photo, or notes into a colorful interactive lab with live controls, visuals, and a fun 5-question quiz." />
+  <meta property="og:title" content="LabTouch — Interactive Learning Playground for Students" />
+  <meta property="og:description"
+    content="Colorful interactive learning labs for school students across Science, Maths, History, Geography, Coding, and Languages." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Tamil:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="container site-header-inner">
+      <a href="#studio" class="brand-wrap">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6" />
+            <path d="M10 3v6.2L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.2V3" />
+            <path d="M8.5 14h7" />
+          </svg>
+        </span>
+        <span class="brand-wordmark" id="brand-name">LabTouch</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="#studio" id="nav-studio">Create</a>
+        <a href="#explore" id="nav-explore">Subjects</a>
+        <a href="#saved" id="nav-saved">Saved</a>
+        <a href="#quiz-section" id="nav-quiz" hidden>Quiz</a>
+      </nav>
+
+      <button type="button" class="header-action" id="nav-new-btn">New Topic</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Status & Language Strip -->
+    <div class="container sub-toolbar">
+      <span></span>
+      <div class="toolbar-controls">
+        <button type="button" class="mode-pill is-offline" id="mode-toggle" aria-pressed="false"
+          title="Toggle AI / Offline mode">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="mode-label">Checking AI…</span>
+        </button>
+        <button type="button" class="btn-lang" id="lang-toggle" aria-label="Switch language">
+          தமிழ்
+        </button>
+      </div>
+    </div>
+
+    <!-- Hero & Interactive Studio -->
+    <section class="studio-section" id="studio">
+      <div class="container studio-grid">
+        <div class="hero-col">
+          <span class="hero-eyebrow" id="hero-eyebrow">Learn by Exploring &amp; Playing</span>
+          <h1 class="studio-title" id="hero-title">Turn any school topic into a fun interactive lab!</h1>
+          <p class="studio-lead" id="hero-lead"></p>
+          <div class="studio-meta" id="hero-meta"></div>
+
+          <figure class="hero-art-card">
+            <img id="hero-img" src="./assets/hero-classroom.jpg"
+              alt="Colorful smart classroom with teacher and students exploring glowing science, planet, and nature simulations"
+              loading="eager" />
+            <figcaption class="hero-art-caption" id="hero-caption">
+              See it. Play with it. Master it!
+            </figcaption>
+          </figure>
+        </div>
+
+        <form class="studio-card" id="studio-form" novalidate>
+          <div class="studio-card-accent" aria-hidden="true"></div>
+
+          <!-- Topic textarea -->
+          <div>
+            <div class="field-label-row">
+              <label class="field-label" for="topic-input" id="topic-label">
+                What do you want to learn today?
+              </label>
+            </div>
+            <textarea id="topic-input" class="topic-textarea" placeholder="Type any chapter, question, or idea…"
+              maxlength="20000"></textarea>
+          </div>
+
+          <!-- File dropzone -->
+          <input type="file" id="file-input" class="sr-only"
+            accept=".txt,.md,.csv,.pdf,.png,.jpg,.jpeg,.webp,text/plain,text/markdown,text/csv,application/pdf,image/png,image/jpeg,image/webp" />
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-describedby="dropzone-sub">
+            <span class="dropzone-icon-wrap" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </span>
+            <span class="dropzone-title" id="dropzone-title">Drop your notes or photo here</span>
+            <span class="dropzone-sub" id="dropzone-sub">
+              Supports TXT, MD, or CSV (PDF/photos need AI Mode)
+            </span>
+          </div>
+
+          <div class="file-selected" id="file-selected" hidden>
+            <div class="file-selected-info">
+              <span class="file-selected-name" id="file-selected-name"></span>
+              <span class="file-selected-meta" id="file-selected-meta"></span>
+            </div>
+            <div class="file-actions">
+              <button type="button" class="btn-quiet" id="file-change-btn">Change file</button>
+              <button type="button" class="btn-quiet" id="file-remove-btn">Remove</button>
+            </div>
+          </div>
+
+          <!-- Grade, Student level & output language -->
+          <div class="options-row options-row-3">
+            <div>
+              <div class="field-label-row">
+                <label class="field-label" for="grade-select" id="grade-label">Class Level</label>
+              </div>
+              <select id="grade-select" class="select-input"></select>
+            </div>
+            <div>
+              <div class="field-label-row">
+                <label class="field-label" for="level-select" id="level-label">Reading Depth</label>
+              </div>
+              <select id="level-select" class="select-input"></select>
+            </div>
+            <div>
+              <div class="field-label-row">
+                <label class="field-label" for="lang-select" id="lang-label">Language</label>
+              </div>
+              <select id="lang-select" class="select-input"></select>
+            </div>
+          </div>
+
+          <div class="info-box" id="mode-hint" hidden></div>
+          <div class="error-box" id="studio-error" role="alert" hidden></div>
+
+          <div class="submit-stack">
+            <button type="button" class="btn btn-unified btn-hero-play" id="unified-lesson-btn">
+              <span class="btn-emoji" aria-hidden="true">🚀</span>
+              <span id="unified-lesson-label">Start Unified Lesson</span>
+            </button>
+
+            <details class="more-tools-drawer" id="more-tools-drawer">
+              <summary class="more-tools-summary" id="more-tools-summary">
+                <span aria-hidden="true">🧰</span>
+                <span id="more-tools-label">More Learning Tools (8)</span>
+                <span class="drawer-chevron" aria-hidden="true">▾</span>
+              </summary>
+              <div class="tools-chip-grid">
+                <button type="submit" class="tool-chip chip-blue" id="build-btn">
+                  <span aria-hidden="true">🔬</span>
+                  <span id="build-btn-text">Build My Lab</span>
+                </button>
+                <button type="button" class="tool-chip chip-sky" id="explain-btn">
+                  <span aria-hidden="true">📘</span>
+                  <span id="explain-btn-text">Explain Topic</span>
+                </button>
+                <button type="button" class="tool-chip chip-mint" id="visual-btn">
+                  <span aria-hidden="true">🎨</span>
+                  <span id="visual-btn-text">Create Visual</span>
+                </button>
+                <button type="button" class="tool-chip chip-coral" id="sequence-btn">
+                  <span aria-hidden="true">👣</span>
+                  <span id="sequence-btn-text">Step-by-Step</span>
+                </button>
+                <button type="button" class="tool-chip chip-violet" id="sim-engine-btn">
+                  <span aria-hidden="true">⚡</span>
+                  <span id="sim-engine-btn-text">Interactive Sim</span>
+                </button>
+                <button type="button" class="tool-chip chip-green" id="activity-btn">
+                  <span aria-hidden="true">🧩</span>
+                  <span id="activity-btn-text">Practice Activities</span>
+                </button>
+                <button type="button" class="tool-chip chip-pink" id="video-btn">
+                  <span aria-hidden="true">🎬</span>
+                  <span id="video-btn-text">Watch Video Lesson</span>
+                </button>
+                <button type="button" class="tool-chip chip-sun" id="assessment-btn">
+                  <span aria-hidden="true">🏆</span>
+                  <span id="assessment-btn-text">Take Assessment</span>
+                </button>
+              </div>
+            </details>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Unified Student Learning Workspace (Dynamic AI-Selected Sections) -->
+    <section class="unified-workspace-section" id="unified-workspace-section" hidden>
+      <div class="container" id="unified-workspace-root"></div>
+    </section>
+
+    <!-- Student Learning Dashboard (Continue Learning, Progress & Recommendations) -->
+    <section class="student-dashboard-section" id="student-dashboard-section">
+      <div class="container" id="student-dashboard-root"></div>
+    </section>
+
+    <!-- Visual Subject Showcase (illustrative only — not sample topic buttons) -->
+    <section class="explore-section" id="explore">
+      <div class="container">
+        <div class="section-heading">
+          <h2 class="section-title" id="explore-title">Explore Any Subject Visually</h2>
+          <p class="section-subtitle" id="explore-subtitle">
+            From space rockets to storybooks — upload your lesson and learn hands-on.
+          </p>
+        </div>
+
+        <div class="explore-grid">
+          <article class="explore-card theme-teal">
+            <div class="explore-img-wrap">
+              <img id="explore-img-0" src="./assets/subject-science.jpg"
+                alt="Colorful illustration of DNA helix, rocket, atom orbits, chemistry flask, and glowing leaf"
+                loading="lazy" />
+            </div>
+            <div class="explore-card-body">
+              <span class="explore-badge" id="explore-badge-0">Science &amp; Space</span>
+              <h3 class="explore-card-title" id="explore-card-title-0">Physics, Chemistry &amp; Biology</h3>
+              <p class="explore-card-desc" id="explore-card-desc-0"></p>
+            </div>
+          </article>
+
+          <article class="explore-card theme-blue">
+            <div class="explore-img-wrap">
+              <img id="explore-img-1" src="./assets/subject-maths.jpg"
+                alt="Playful illustration of glowing 3D shapes, charts, puzzle blocks, and geometric tools on a sunny desk"
+                loading="lazy" />
+            </div>
+            <div class="explore-card-body">
+              <span class="explore-badge" id="explore-badge-1">Maths &amp; Coding</span>
+              <h3 class="explore-card-title" id="explore-card-title-1">Numbers, Shapes &amp; Logic</h3>
+              <p class="explore-card-desc" id="explore-card-desc-1"></p>
+            </div>
+          </article>
+
+          <article class="explore-card theme-amber">
+            <div class="explore-img-wrap">
+              <img id="explore-img-2" src="./assets/subject-world.jpg"
+                alt="Joyful illustration of glowing Earth globe, open storybook, telescope, sprouting plants, and paper plane"
+                loading="lazy" />
+            </div>
+            <div class="explore-card-body">
+              <span class="explore-badge" id="explore-badge-2">World &amp; Stories</span>
+              <h3 class="explore-card-title" id="explore-card-title-2">Geography, History &amp; Languages</h3>
+              <p class="explore-card-desc" id="explore-card-desc-2"></p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading State -->
+    <section class="container" id="loading-section" hidden>
+      <div class="loading-panel" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p class="loading-step" id="loading-step">Reading your topic and notes…</p>
+        <p class="loading-note" id="loading-note"></p>
+      </div>
+    </section>
+
+    <!-- AI Assessment & Personalised Learning Dashboard -->
+    <section class="assessment-section" id="assessment-section" hidden>
+      <div class="container" id="assessment-root"></div>
+    </section>
+
+    <!-- AI Video Explanation Player -->
+    <section class="video-section" id="video-section" hidden>
+      <div class="container" id="video-root"></div>
+    </section>
+
+    <!-- Universal Interactive Learning Activity Workspace & Dashboard -->
+    <section class="activity-section" id="activity-section" hidden>
+      <div class="container" id="activity-root"></div>
+    </section>
+
+    <!-- Universal Interactive Simulation Workspace -->
+    <section class="simulation-section" id="simulation-section" hidden>
+      <div class="container" id="simulation-root"></div>
+    </section>
+
+    <!-- Step-by-Step & Animation Viewer -->
+    <section class="sequence-section" id="sequence-section" hidden>
+      <div class="container" id="sequence-root"></div>
+    </section>
+
+    <!-- Diagram & Educational Visual Viewer -->
+    <section class="visual-section" id="visual-section" hidden>
+      <div class="container" id="visual-root"></div>
+    </section>
+
+    <!-- Structured Explanation Viewer -->
+    <section class="explanation-section" id="explanation-section" hidden>
+      <div class="container" id="explanation-root"></div>
+    </section>
+
+    <!-- Generated Simulator Viewer -->
+    <section class="viewer-section" id="viewer-section" hidden>
+      <div class="container">
+        <div class="viewer-header">
+          <div>
+            <div class="viewer-meta-row">
+              <div class="viewer-meta" id="viewer-meta"></div>
+              <span class="source-badge" id="viewer-source-badge" hidden></span>
+            </div>
+            <h2 class="viewer-title" id="viewer-title"></h2>
+            <p class="viewer-summary" id="viewer-summary"></p>
+          </div>
+          <div class="viewer-actions">
+            <button type="button" class="btn btn-teal" id="download-btn">Download HTML</button>
+            <button type="button" class="btn" id="fullscreen-btn">Full Screen</button>
+          </div>
+        </div>
+
+        <div class="formulas-bar" id="formulas-bar" hidden>
+          <span class="formulas-label" id="formulas-label">Key formulas &amp; rules</span>
+          <div class="formulas-items" id="formulas-items"></div>
+        </div>
+
+        <div class="sim-frame-wrap" id="sim-frame-wrap">
+          <div class="sim-frame-bar">
+            <span id="sim-frame-label">Interactive Lab</span>
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+              <span id="sandbox-note"></span>
+              <button type="button" class="btn-quiet" id="exit-fs-btn" hidden>
+                Exit Full Screen
+              </button>
+            </div>
+          </div>
+          <iframe id="sim-iframe" class="sim-iframe" sandbox="allow-scripts" title="Generated interactive lab"></iframe>
+        </div>
+
+        <div class="sim-error-banner" id="sim-error-banner" role="alert" hidden>
+          <div class="sim-error-text">
+            <strong id="sim-error-heading">This simulator ran into a script error:</strong>
+            <span id="sim-error-detail" class="mono"></span>
+          </div>
+          <button type="button" class="btn btn-primary" id="sim-repair-btn" hidden>
+            Auto-Repair (AI)
+          </button>
+        </div>
+
+        <!-- Refine / Adjust existing simulator -->
+        <div class="refine-box">
+          <label class="field-label" for="refine-input" id="refine-label">
+            Ask to improve this lab
+          </label>
+          <form class="refine-form" id="refine-form">
+            <input type="text" id="refine-input" class="refine-input" maxlength="2000"
+              placeholder="Example: Add a pause button or make labels bigger…" />
+            <button type="submit" class="btn btn-primary" id="refine-btn">Update Lab</button>
+          </form>
+          <div class="info-box" id="refine-notice" role="status" style="margin-top:0.65rem;" hidden></div>
+          <div class="error-box" id="refine-error" role="alert" style="margin-top:0.65rem;" hidden></div>
+        </div>
+
+        <div class="simplifications-box" id="simplifications-box" hidden>
+          <h3 id="simplifications-title">Good to know (model notes)</h3>
+          <ul class="simplifications-list" id="simplifications-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shared 5-Question Quiz -->
+    <section class="quiz-section" id="quiz-section" hidden>
+      <div class="container">
+        <div id="quiz-root"></div>
+      </div>
+    </section>
+
+    <!-- Saved on This Device -->
+    <section class="saved-section" id="saved">
+      <div class="container">
+        <div class="saved-header">
+          <div>
+            <h2 class="section-title" id="saved-title">Your Saved Labs</h2>
+            <p class="section-subtitle" id="saved-subtitle"></p>
+          </div>
+          <button type="button" class="btn-quiet" id="clear-saved-btn" hidden>Clear all</button>
+        </div>
+        <div class="saved-empty" id="saved-empty"></div>
+        <div class="saved-grid" id="saved-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <span id="footer-text"></span>
+      <span id="footer-privacy"></span>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/studio.js"></script>
+</body>
+
+</html>
