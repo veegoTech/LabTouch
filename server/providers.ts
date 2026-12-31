@@ -9,6 +9,7 @@
  * Reused by both POST /api/concept/analyze and POST /api/generate-simulator.
  */
 
+import { createHash } from 'node:crypto';
 import {
   DOC_MIMES,
   GEMINI_MODEL,
@@ -202,7 +203,7 @@ export function compactSchemaHint(schema: Record<string, unknown> | unknown): st
 }
 
 function parseRetryDelayMs(resp: Response, errBody: string, attempt: number): number | null {
-  const MAX_WAIT_MS = 12_000;
+  const MAX_WAIT_MS = 6_000;
   const headerVal = resp.headers.get('retry-after');
   if (headerVal) {
     const sec = Number(headerVal);
@@ -213,15 +214,59 @@ function parseRetryDelayMs(resp: Response, errBody: string, attempt: number): nu
   const msMatch = errBody.match(/try again in\s+(\d+(?:\.\d+)?)\s*ms/i);
   if (msMatch) {
     const ms = Number(msMatch[1]);
-    if (Number.isFinite(ms) && ms > 0 && ms <= MAX_WAIT_MS) return Math.ceil(ms) + 200;
+    if (Number.isFinite(ms) && ms > 0) {
+      return ms <= MAX_WAIT_MS ? Math.ceil(ms) + 200 : null;
+    }
   }
   const secMatch = errBody.match(/try again in\s+(\d+(?:\.\d+)?)\s*s\b/i);
   if (secMatch) {
     const ms = Number(secMatch[1]) * 1000;
-    if (Number.isFinite(ms) && ms > 0 && ms <= MAX_WAIT_MS) return Math.ceil(ms) + 200;
+    if (Number.isFinite(ms) && ms > 0) {
+      return ms <= MAX_WAIT_MS ? Math.ceil(ms) + 200 : null;
+    }
   }
-  // Gentle fallback backoff when provider gives no hint (2s, 4s)
-  return attempt === 0 ? 2_000 : 4_000;
+  // Single gentle fallback backoff when provider gives no hint (2s)
+  return attempt === 0 ? 2_000 : null;
+}
+
+// Bounded in-memory response cache (saves tokens when multiple students ask the same topic!)
+const AI_CACHE_MAX = 250;
+const AI_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const aiResponseCache = new Map<string, { text: string; expiresAt: number }>();
+
+function buildAiCacheKey(info: ActiveProviderInfo, params: StructuredAiCallParams): string | null {
+  // Never cache binary image/PDF uploads or injected mock calls
+  if (params.inputBlocks.some((b) => b.type !== 'text')) return null;
+  if (params.fetchImpl) return null;
+  const textPayload = params.inputBlocks
+    .map((b) => (b.type === 'text' ? b.text : ''))
+    .join('\n---\n')
+    .trim();
+  const h = createHash('sha256');
+  h.update(`${info.provider}|${info.model}|${params.systemInstruction}|${textPayload}`);
+  return h.digest('hex');
+}
+
+function getCachedAi(key: string): string | null {
+  const hit = aiResponseCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt < Date.now()) {
+    aiResponseCache.delete(key);
+    return null;
+  }
+  // Refresh LRU order
+  aiResponseCache.delete(key);
+  aiResponseCache.set(key, hit);
+  return hit.text;
+}
+
+function setCachedAi(key: string, text: string): void {
+  if (!text) return;
+  if (aiResponseCache.size >= AI_CACHE_MAX) {
+    const oldest = aiResponseCache.keys().next().value;
+    if (oldest) aiResponseCache.delete(oldest);
+  }
+  aiResponseCache.set(key, { text, expiresAt: Date.now() + AI_CACHE_TTL_MS });
 }
 
 function buildOpenAiMessages(
@@ -319,11 +364,17 @@ async function callOpenAiCompatible(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
+      const maxTokens =
+        params.thinkingLevel === 'high' ? 2200 : params.thinkingLevel === 'medium' ? 1500 : 900;
       const payload: Record<string, unknown> = {
         model: info.model,
         messages,
         temperature: 0.2,
+        max_tokens: maxTokens,
       };
+      if (provider === 'groq' && /gpt-oss/i.test(info.model || '')) {
+        payload.reasoning_effort = 'low';
+      }
       if (includeJsonFormat) {
         payload.response_format = { type: 'json_object' };
       }
@@ -399,6 +450,13 @@ export async function callStructuredAi(params: StructuredAiCallParams): Promise<
     );
   }
 
+  const cacheKey = buildAiCacheKey(info, params);
+  if (cacheKey) {
+    const cached = getCachedAi(cacheKey);
+    if (cached) return cached;
+  }
+
+  let output = '';
   if (info.provider === 'gemini') {
     const ai = getGeminiClient();
     const interaction = await withTimeout(
@@ -419,8 +477,13 @@ export async function callStructuredAi(params: StructuredAiCallParams): Promise<
       params.timeoutMs || GEMINI_TIMEOUT_MS,
       'Gemini API request',
     );
-    return interaction.output_text?.trim() || '';
+    output = interaction.output_text?.trim() || '';
+  } else {
+    output = await callOpenAiCompatible(info, params);
   }
 
-  return callOpenAiCompatible(info, params);
+  if (cacheKey && output) {
+    setCachedAi(cacheKey, output);
+  }
+  return output;
 }

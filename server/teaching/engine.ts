@@ -156,12 +156,29 @@ export async function selectTeachingMethods(
       recoveryFeedback: recoveryFeedback.length > 0 ? recoveryFeedback : undefined,
     });
 
-    const rawText = await caller({
-      systemInstruction: TEACHING_SELECTOR_SYSTEM_INSTRUCTION,
-      inputBlocks: [{ type: 'text', text: promptText }],
-      schema: TEACHING_SELECTOR_SCHEMA,
-      timeoutMs: GEMINI_TIMEOUT_MS,
-    });
+    let rawText = '';
+    try {
+      rawText = await caller({
+        systemInstruction: TEACHING_SELECTOR_SYSTEM_INSTRUCTION,
+        inputBlocks: [{ type: 'text', text: promptText }],
+        schema: TEACHING_SELECTOR_SCHEMA,
+        timeoutMs: GEMINI_TIMEOUT_MS,
+      });
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
+      // On provider rate-limit/outage (429/503/504), gracefully use verified heuristic selector
+      // so students never hit a dead-end error screen!
+      if (!hasInjectedCaller && (status === 429 || status === 503 || status === 504)) {
+        return selectTeachingMethodsHeuristic({
+          concept,
+          studentLevel,
+          levelSource,
+          preferences,
+          warnings: [...warnings, `AI provider temporarily busy (${status}) — used instant deterministic teaching selector.`],
+        });
+      }
+      throw err;
+    }
 
     if (!rawText || !rawText.trim()) {
       lastIssues = ['AI returned an empty response.'];
