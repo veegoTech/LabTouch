@@ -10,6 +10,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { getSharedCachedLesson, setSharedCachedLesson } from './lesson-cache.js';
 import {
   DOC_MIMES,
   GEMINI_MODEL,
@@ -229,11 +230,6 @@ function parseRetryDelayMs(resp: Response, errBody: string, attempt: number): nu
   return attempt === 0 ? 2_000 : null;
 }
 
-// Bounded in-memory response cache (saves tokens when multiple students ask the same topic!)
-const AI_CACHE_MAX = 250;
-const AI_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
-const aiResponseCache = new Map<string, { text: string; expiresAt: number }>();
-
 function buildAiCacheKey(info: ActiveProviderInfo, params: StructuredAiCallParams): string | null {
   // Never cache binary image/PDF uploads or injected mock calls
   if (params.inputBlocks.some((b) => b.type !== 'text')) return null;
@@ -241,32 +237,23 @@ function buildAiCacheKey(info: ActiveProviderInfo, params: StructuredAiCallParam
   const textPayload = params.inputBlocks
     .map((b) => (b.type === 'text' ? b.text : ''))
     .join('\n---\n')
-    .trim();
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
   const h = createHash('sha256');
   h.update(`${info.provider}|${info.model}|${params.systemInstruction}|${textPayload}`);
   return h.digest('hex');
 }
 
 function getCachedAi(key: string): string | null {
-  const hit = aiResponseCache.get(key);
-  if (!hit) return null;
-  if (hit.expiresAt < Date.now()) {
-    aiResponseCache.delete(key);
-    return null;
-  }
-  // Refresh LRU order
-  aiResponseCache.delete(key);
-  aiResponseCache.set(key, hit);
-  return hit.text;
+  return getSharedCachedLesson(key);
 }
 
-function setCachedAi(key: string, text: string): void {
-  if (!text) return;
-  if (aiResponseCache.size >= AI_CACHE_MAX) {
-    const oldest = aiResponseCache.keys().next().value;
-    if (oldest) aiResponseCache.delete(oldest);
-  }
-  aiResponseCache.set(key, { text, expiresAt: Date.now() + AI_CACHE_TTL_MS });
+function setCachedAi(key: string, text: string, info: ActiveProviderInfo): void {
+  setSharedCachedLesson(key, text, {
+    provider: info.provider || 'unknown',
+    model: info.model || 'unknown',
+  });
 }
 
 function buildOpenAiMessages(
@@ -483,7 +470,7 @@ export async function callStructuredAi(params: StructuredAiCallParams): Promise<
   }
 
   if (cacheKey && output) {
-    setCachedAi(cacheKey, output);
+    setCachedAi(cacheKey, output, info);
   }
   return output;
 }

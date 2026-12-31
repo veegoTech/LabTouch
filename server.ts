@@ -16,6 +16,7 @@ import {
   type UploadedFilePayload,
 } from './server/shared.js';
 import { callStructuredAi, getActiveProviderInfo } from './server/providers.js';
+import { getLessonCacheStats } from './server/lesson-cache.js';
 import { analyzeConcept } from './server/concept/engine.js';
 import { selectTeachingMethods } from './server/teaching/engine.js';
 import { generateExplanation } from './server/explanation/engine.js';
@@ -240,6 +241,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
       '/api/learning/profile',
       '/api/learning/progress',
       '/api/learning/recommendations',
+      '/api/lesson-cache/stats',
       '/api/generate-simulator',
     ],
     supportedMimeTypes: active.supportedMimeTypes,
@@ -486,6 +488,10 @@ app.get('/api/learning/progress', (req: Request, res: Response) => {
   } catch (err: unknown) {
     sendApiError(res, 'learning/progress', err, 'Failed to load learning progress.');
   }
+});
+
+app.get('/api/lesson-cache/stats', (_req: Request, res: Response) => {
+  res.json(getLessonCacheStats());
 });
 
 app.get('/api/learning/recommendations', (req: Request, res: Response) => {
