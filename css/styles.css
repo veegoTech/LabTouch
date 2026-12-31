@@ -4779,6 +4779,99 @@ button {
   }
 }
 
+/* ---------------- Interactive 3D Hero Stage ---------------- */
+.hero-art-card.is-3d-stage {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  cursor: grab;
+  overflow: visible !important;
+  animation: heroFloat3D 5.2s ease-in-out infinite;
+}
+
+.hero-art-card.is-3d-stage.is-tilting {
+  animation: none;
+  cursor: grabbing;
+}
+
+.hero-art-card.is-3d-stage img {
+  border-radius: 20px;
+  transform: translateZ(0px);
+  display: block;
+}
+
+.hero-art-card.is-3d-stage .hero-art-caption {
+  position: relative;
+  transform: translateZ(26px);
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 6px 18px rgba(16, 32, 58, 0.12);
+}
+
+.hero-art-card.is-3d-stage .hero-sticker {
+  transform: translateZ(52px);
+  box-shadow: 0 12px 22px rgba(16, 32, 58, 0.24);
+}
+
+.hero-3d-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 50%),
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.14) 32%,
+    transparent 65%
+  );
+  transform: translateZ(18px);
+  z-index: 2;
+}
+
+.hero-3d-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%) translateZ(46px);
+  padding: 0.22rem 0.75rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9 0%, #8b5cf6 100%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+  border: 2px solid #ffffff;
+  white-space: nowrap;
+  z-index: 4;
+  pointer-events: none;
+}
+
+@keyframes heroFloat3D {
+  0%, 100% { transform: perspective(1100px) rotateX(1.5deg) rotateY(-2deg) translateY(0px); }
+  50% { transform: perspective(1100px) rotateX(-1.5deg) rotateY(2deg) translateY(-6px); }
+}
+
+.hero-art-card.is-3d-flip {
+  animation: heroSpin360 760ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+@keyframes heroSpin360 {
+  0% { transform: perspective(1100px) rotateY(0deg) scale(1); }
+  45% { transform: perspective(1100px) rotateY(190deg) scale(1.04); }
+  100% { transform: perspective(1100px) rotateY(360deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-art-card.is-3d-stage,
+  .hero-art-card.is-3d-flip {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 /* ---------------- Footer ---------------- */
 .site-footer {
   border-top: 1.5px solid rgba(147, 197, 253, 0.55);

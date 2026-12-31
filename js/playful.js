@@ -507,10 +507,95 @@ function mountCelebrationDelegation() {
   });
 }
 
+/**
+ * 5. True Interactive 3D Hero Stage (mouse/touch tilt + glare + depth parallax + double-click 360° flip!)
+ */
+function mountInteractive3DHero() {
+  const artCard = document.querySelector('.hero-art-card');
+  if (!artCard || artCard.dataset.tilt3dBound === 'true') return;
+  artCard.dataset.tilt3dBound = 'true';
+  artCard.classList.add('is-3d-stage');
+
+  // Glossy cursor-following sheen overlay
+  const glare = document.createElement('div');
+  glare.className = 'hero-3d-glare';
+  glare.setAttribute('aria-hidden', 'true');
+  artCard.appendChild(glare);
+
+  // Subtle interactive hint pill
+  const hint = document.createElement('span');
+  hint.className = 'hero-3d-badge';
+  hint.setAttribute('aria-hidden', 'true');
+  hint.textContent = '3D · Move or Double-Click!';
+  artCard.appendChild(hint);
+
+  if (prefersReducedMotion()) return;
+
+  let targetRx = 0;
+  let targetRy = 0;
+  let curRx = 0;
+  let curRy = 0;
+  let rafId = null;
+  let hovering = false;
+
+  const animate = () => {
+    curRx += (targetRx - curRx) * 0.14;
+    curRy += (targetRy - curRy) * 0.14;
+    artCard.style.transform = `perspective(1100px) rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
+    if (hovering || Math.abs(targetRx - curRx) > 0.05 || Math.abs(targetRy - curRy) > 0.05) {
+      rafId = requestAnimationFrame(animate);
+    } else {
+      artCard.style.transform = '';
+      rafId = null;
+    }
+  };
+
+  const applyPointer = (clientX, clientY) => {
+    const rect = artCard.getBoundingClientRect();
+    const px = (clientX - rect.left) / rect.width;
+    const py = (clientY - rect.top) / rect.height;
+    targetRy = (px - 0.5) * 22; // ±11 deg
+    targetRx = -(py - 0.5) * 18; // ±9 deg
+    glare.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+    glare.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+    glare.style.opacity = '1';
+    if (!rafId) rafId = requestAnimationFrame(animate);
+  };
+
+  artCard.addEventListener('pointerenter', () => {
+    hovering = true;
+    artCard.classList.add('is-tilting');
+  });
+  artCard.addEventListener('pointermove', (e) => {
+    applyPointer(e.clientX, e.clientY);
+  });
+  artCard.addEventListener('pointerleave', () => {
+    hovering = false;
+    targetRx = 0;
+    targetRy = 0;
+    glare.style.opacity = '0';
+    artCard.classList.remove('is-tilting');
+    if (!rafId) rafId = requestAnimationFrame(animate);
+  });
+
+  // Double-click for celebratory 360° 3D flip!
+  artCard.addEventListener('dblclick', (e) => {
+    if (e.target instanceof Element && e.target.closest('.hero-sticker')) return;
+    artCard.classList.remove('is-3d-flip');
+    void artCard.offsetWidth;
+    artCard.classList.add('is-3d-flip');
+    playFunSound('chime');
+    const r = artCard.getBoundingClientRect();
+    burstConfetti(r.left + r.width / 2, r.top + r.height / 2, 28);
+    showCheerToast('3D Spin! Keep exploring! ✨');
+  });
+}
+
 export function initPlayfulInteractions() {
   mountSoundToggle();
   mountSparkleTrail();
   mountHeroStickers();
+  mountInteractive3DHero();
   mountFunFactStrip();
   mountCardTilt();
   mountLogoBubbles();
