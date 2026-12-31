@@ -17,7 +17,9 @@ import {
 
 const DEFAULT_STORE_PATH = process.env.LEARNING_STORE_PATH
   ? path.resolve(process.env.LEARNING_STORE_PATH)
-  : path.resolve(process.cwd(), 'data', 'learning-store.json');
+  : process.env.VERCEL
+    ? path.join('/tmp', 'learning-store.json')
+    : path.resolve(process.cwd(), 'data', 'learning-store.json');
 const MAX_HISTORY_PER_STUDENT = 50;
 
 let activeStorePath = DEFAULT_STORE_PATH;

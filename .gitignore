@@ -4,6 +4,7 @@ dist/
 coverage/
 data/
 .aistudio/
+.vercel/
 .DS_Store
 *.log
 .env*
